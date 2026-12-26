@@ -38,7 +38,7 @@ def init_db():
 
         # Table 2: Stores the model's predictions before each game tipoff and grades them late
         cur.execute("""
-            CREATE TABLE IF NOT EXISTS prediction(
+            CREATE TABLE IF NOT EXISTS predictions(
                 id SERIAL PRIMARY KEY,                            -- Auto-incrementing unique row ID
                 game_id VARCHAR(20) REFERENCES games(game_id),    -- Foreign key linking to game table
                 model_version VARCHAR(50) NOT NULL,               -- Tracks which model made the pick 
