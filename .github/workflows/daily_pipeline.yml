@@ -1,0 +1,32 @@
+name: Daily NBA MLOps Pipeline
+
+on:
+  schedule:
+    # 11:00 AM EST (16:00 UTC) - Backfill & grade yesterday's final scores
+    - cron: '0 16 * * *'
+    # 2:00 PM EST (19:00 UTC) - Ingest & predict today's slate
+    - cron: '0 19 * * *'
+  workflow_dispatch: # Allows manual test runs from the GitHub Actions tab
+
+jobs:
+  run-pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Ingestion & Prediction Pipeline
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          python pipeline/ingest.py
+          python pipeline/predict.py
