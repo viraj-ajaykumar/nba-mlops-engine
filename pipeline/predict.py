@@ -4,6 +4,7 @@ import joblib
 import pandas as pd 
 import psycopg2
 from dotenv import load_dotenv
+from datetime import date
 from nba_api.stats.endpoints import leaguegamefinder
 from sklearn.metrics import log_loss, brier_score_loss
 
@@ -115,7 +116,7 @@ def run_prediction_pipeline():
         #STEP 2: Grade any ungraded predictions whose games are Final
         cur.execute(
             """
-            UPDATE prediction p
+            UPDATE predictions p
             SET is_correct = ((p.predicted_winner = g.home_team AND g.home_win = TRUE) OR (p.predicted_winner = g.away_team AND g.home_win = FALSE))
             FROM games g 
             WHERE p.game_id = g.game_id AND g.home_win IS NOT NULL AND p.is_correct IS NULL;

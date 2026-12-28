@@ -2,6 +2,7 @@ import os
 import psycopg2
 from dotenv import load_dotenv
 from nba_api.live.nba.endpoints import scoreboard
+from nba_api.stats.endpoints import leaguegamefinder
 
 # Load DATABASE_URL from .env
 load_dotenv()
@@ -64,6 +65,52 @@ def ingest_todays_game():
     finally:
         cur.close()
         conn.close()
+
+def backfill_completed_games():
+    # Updates home_win in Neon for any past games that are still a NULL
+    conn = psycopg2.connect(DATABASE_URL)
+    cur = conn.cursor()
+
+    try:
+        cur.execute("SELECT game_id FROM games WHERE home_win is null")
+        pending_ids = {row[0] for row in cur.fetchall()}
+
+        if not pending_ids:
+            print("No pending games to backfill")
+            return
+        
+        finder = leaguegamefinder.LeagueGameFinder(
+            season_nullable = "2026-27",
+            league_id_nullable = "00",
+            season_type_nullable = "Regular Season",
+        )
+        df = finder.get_data_frames()[0]
+        home_games = df[df["MATCHUP"].str.contains("vs.", na = False)].dropna(subset = ["WL"])
+
+        updated = 0
+
+        for _, row in home_games.iterrows():
+            gid = str(row["GAME_ID"])
+
+            if gid in pending_ids:
+                home_win = bool(row["WL"] == "W")
+                cur.execute(
+                    "UPDATE games SET home_win = %s WHERE game_id = %s;",
+                    (home_win, gid)
+                )
+                updated += 1
+        
+        conn.commit()
+        print (f"Backfilled {updated} completed game(s) in Neon")
+    
+    except Exception as e:
+        conn.rollback()
+        print(f"Error backfilling games: {e}")
+    
+    finally:
+        cur.close()
+        conn.close()
     
 if __name__ == "__main__":
     ingest_todays_game()
+    backfill_completed_games()
