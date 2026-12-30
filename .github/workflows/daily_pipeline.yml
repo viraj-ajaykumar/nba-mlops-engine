@@ -3,9 +3,9 @@ name: Daily NBA MLOps Pipeline
 on:
   schedule:
     # 11:00 AM EST (16:00 UTC) - Backfill & grade yesterday's final scores
-    - cron: '0 16 * * *'
+    - cron: '17 16 * * *'
     # 2:00 PM EST (19:00 UTC) - Ingest & predict today's slate
-    - cron: '0 19 * * *'
+    - cron: '17 19 * * *'
   workflow_dispatch: # Allows manual test runs from the GitHub Actions tab
 
 jobs:
